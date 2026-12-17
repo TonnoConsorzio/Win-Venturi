@@ -235,17 +235,58 @@ fn created(mode: HwDecodeMode) -> Vec<HwDevice> {
 /// Default budget for the HW surfaces: an eighth of the physical memory,
 /// which on Apple Silicon is also the GPU's.
 pub fn default_budget_bytes() -> usize {
+    #[cfg(target_os = "windows")]
+    {
+        #[repr(C)]
+        struct MemoryStatus {
+            length: u32,
+            memory_load: u32,
+            total_physical: u64,
+            available_physical: u64,
+            total_page_file: u64,
+            available_page_file: u64,
+            total_virtual: u64,
+            available_virtual: u64,
+            available_extended_virtual: u64,
+        }
+
+        unsafe extern "system" {
+            fn GlobalMemoryStatusEx(status: *mut MemoryStatus) -> i32;
+        }
+
+        let mut status = MemoryStatus {
+            length: std::mem::size_of::<MemoryStatus>() as u32,
+            memory_load: 0,
+            total_physical: 0,
+            available_physical: 0,
+            total_page_file: 0,
+            available_page_file: 0,
+            total_virtual: 0,
+            available_virtual: 0,
+            available_extended_virtual: 0,
+        };
+        if unsafe { GlobalMemoryStatusEx(&mut status) } != 0 {
+            return (status.total_physical / 8).min(usize::MAX as u64) as usize;
+        }
+        return 1_000_000_000;
+    }
+
     // SAFETY: plain queries, -1 on failure.
+    #[cfg(not(target_os = "windows"))]
     let (pages, page_size) = unsafe {
         (
             libc::sysconf(libc::_SC_PHYS_PAGES),
             libc::sysconf(libc::_SC_PAGESIZE),
         )
     };
+    #[cfg(not(target_os = "windows"))]
     if pages <= 0 || page_size <= 0 {
         return 1_000_000_000;
     }
-    pages as usize * page_size as usize / 8
+    #[cfg(not(target_os = "windows"))]
+    {
+        pages as usize * page_size as usize / 8
+    }
 }
 
 #[cfg(test)]

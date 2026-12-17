@@ -1,0 +1,40 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Venturi for Windows"
+           Manufacturer="TonnoConsorzio"
+           Version="$(var.Version)"
+           UpgradeCode="751B45DB-37D2-4A4D-A120-967E267006CD"
+           Scope="perMachine">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Venturi is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Feature Id="Main">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Venturi" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppStartMenu" Name="Venturi" />
+    </StandardDirectory>
+    <Component Id="StartMenuShortcut" Directory="INSTALLFOLDER" Guid="*">
+      <Shortcut Id="VenturiShortcut"
+                Directory="AppStartMenu"
+                Name="Venturi"
+                Target="[INSTALLFOLDER]vv-app.exe"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveAppStartMenu" Directory="AppStartMenu" On="uninstall" />
+      <RegistryValue Root="HKLM"
+                     Key="Software\TonnoConsorzio\Venturi"
+                     Name="Installed"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="target/windows/publish/**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

@@ -1,0 +1,130 @@
+name: Windows port
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      commit: ${{ steps.sync.outputs.commit }}
+      tag: ${{ steps.sync.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream and update fork
+        id: sync
+        run: |
+          git remote add upstream https://github.com/VenturiVideo/Venturi.git
+          git fetch upstream master
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "tag=windows-$(git rev-parse --short upstream/master)" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git merge --no-edit upstream/master
+          git push origin HEAD:master
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=windows-$(git rev-parse --short upstream/master)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      RUST_MIN_STACK: 8388608
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync.outputs.commit }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install FFmpeg development libraries
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\ffmpeg.zip"
+          Invoke-WebRequest 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'D010A19B78D5EAE62DCA8D4C7F195ACD56DAE8ED6FB85F72821EDD9437DA2898') { throw 'FFmpeg checksum mismatch' }
+          Expand-Archive $archive "$env:RUNNER_TEMP\ffmpeg"
+          $ffmpeg = "$env:RUNNER_TEMP\ffmpeg\ffmpeg-9.1-full_build-shared"
+          "FFMPEG_DIR=$ffmpeg" >> $env:GITHUB_ENV
+          "LIBCLANG_PATH=$env:ProgramFiles\LLVM\bin" >> $env:GITHUB_ENV
+          "$ffmpeg\bin" >> $env:GITHUB_PATH
+
+      - name: Build Windows app
+        run: cargo build --locked --release -p vv-app
+
+      - name: Package MSI
+        shell: pwsh
+        run: |
+          $publish = "$env:GITHUB_WORKSPACE\target\windows\publish"
+          $output = "$env:GITHUB_WORKSPACE\target\windows\release"
+          $ffmpeg = "$env:FFMPEG_DIR\bin"
+          New-Item -ItemType Directory -Force $publish, $output | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\target\release\vv-app.exe" $publish
+          Copy-Item "$ffmpeg\*.dll", "$ffmpeg\ffmpeg.exe", "$ffmpeg\ffprobe.exe" $publish
+          Copy-Item "$env:GITHUB_WORKSPACE\LICENSE" "$publish\LICENSE.txt"
+          dotnet tool install --global wix --version 7.0.1
+          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$' | Select-Object -First 1).Matches.Groups[1].Value
+          wix build -arch x64 -d "Version=$version" -o "$output\Venturi-Windows-x64.msi" packaging/windows/Venturi.wxs
+          if ($LASTEXITCODE -ne 0) { throw 'WiX failed to build the MSI' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Venturi-Windows-x64
+          path: target/windows/release/Venturi-Windows-x64.msi
+          if-no-files-found: error
+
+  release:
+    needs: [sync, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Venturi-Windows-x64
+          path: dist
+      - name: Publish Windows download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sync.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ needs.sync.outputs.commit }}
+        run: |
+          gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" dist/Venturi-Windows-x64.msi \
+              --repo "$REPOSITORY" \
+              --target "$COMMIT" \
+              --title "Venturi for Windows ($TAG)" \
+              --notes "Experimental Windows port built from upstream commit $COMMIT. This MSI is unsigned." \
+              --prerelease
+          gh release upload "$TAG" dist/Venturi-Windows-x64.msi \
+            --repo "$REPOSITORY" --clobber

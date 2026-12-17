@@ -31,3 +31,17 @@ Unit tests do NOT go inline in the source file: they live in
 `#[cfg(test)] #[path = "tests/<file>.rs"] mod tests;`. Never add an inline
 `mod tests { … }`. Details in the "Where unit tests live" section of
 `docs/BUILDING.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues for `TonnoConsorzio/Win-Venturi`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
