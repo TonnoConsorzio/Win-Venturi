@@ -54,6 +54,7 @@ jobs:
       contents: read
     env:
       RUST_MIN_STACK: 8388608
+      RUSTFLAGS: "-C link-arg=/STACK:8388608"
     steps:
       - uses: actions/checkout@v4
         with:
