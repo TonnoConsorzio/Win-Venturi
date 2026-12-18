@@ -34,7 +34,7 @@
   </Package>
   <Fragment>
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
-      <Files Include="target/windows/publish/**" />
+      <Files Include="../../target/windows/publish/**" />
     </ComponentGroup>
   </Fragment>
 </Wix>
