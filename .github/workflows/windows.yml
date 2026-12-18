@@ -91,7 +91,7 @@ jobs:
           Copy-Item "$env:GITHUB_WORKSPACE\target\release\vv-app.exe" $publish
           Copy-Item "$ffmpeg\*.dll", "$ffmpeg\ffmpeg.exe", "$ffmpeg\ffprobe.exe" $publish
           Copy-Item "$env:GITHUB_WORKSPACE\LICENSE" "$publish\LICENSE.txt"
-          dotnet tool install --global wix --version 7.0.1
+          dotnet tool install --global wix --version 5.0.2
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$' | Select-Object -First 1).Matches.Groups[1].Value
           wix build -arch x64 -d "Version=$version" -o "$output\Venturi-Windows-x64.msi" packaging/windows/Venturi.wxs
