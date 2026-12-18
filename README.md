@@ -4,6 +4,8 @@ This is my personal Windows port of [Venturi](https://github.com/VenturiVideo/Ve
 
 I use Linux on my laptops and Windows on my desktop, and wanted to keep using the same editor on both. This fork is here to make that possible; it is not an official Venturi release.
 
+I made this port entirely with OpenAI Codex. I'm new to software development—just a programming nerd who enjoys building projects—so I can't promise it will be stable. I do intend to keep it updated.
+
 ## Download
 
 Download the latest Windows installer from [Releases](https://github.com/TonnoConsorzio/Win-Venturi/releases). Windows builds are experimental. The MSI is currently unsigned, so Windows may display a publisher warning. Report Windows-specific problems in this fork's [Issues](https://github.com/TonnoConsorzio/Win-Venturi/issues).
