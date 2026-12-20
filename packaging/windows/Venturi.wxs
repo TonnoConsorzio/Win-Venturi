@@ -7,7 +7,7 @@
     <MajorUpgrade AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of Venturi is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="VenturiIcon" SourceFile="../../media/icons/windows/venturi-video.ico" />
+    <Icon Id="VenturiIcon" SourceFile="media/icons/windows/venturi-video.ico" />
     <Feature Id="Main">
       <ComponentGroupRef Id="ApplicationFiles" />
       <ComponentRef Id="StartMenuShortcut" />
