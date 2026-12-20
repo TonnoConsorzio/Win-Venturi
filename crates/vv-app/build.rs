@@ -10,6 +10,15 @@ fn git(args: &[&str]) -> Option<String> {
 }
 
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        let icon = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../media/icons/windows/venturi-video.ico");
+        winres::WindowsResource::new()
+            .set_icon(icon.to_str().expect("icon path is valid UTF-8"))
+            .compile()
+            .expect("embed the Venturi Windows icon");
+    }
+
     let version = git(&["describe", "--tags", "--exact-match", "HEAD"])
         .or_else(|| git(&["rev-parse", "--short", "HEAD"]))
         .unwrap_or_else(|| "unknown".into());
