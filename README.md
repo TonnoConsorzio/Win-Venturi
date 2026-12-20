@@ -10,7 +10,7 @@ I made this port entirely with OpenAI Codex. I'm new to software development—j
 
 Download the latest Windows installer from [Releases](https://github.com/TonnoConsorzio/Win-Venturi/releases). Windows builds are experimental. The MSI is currently unsigned, so Windows may display a publisher warning. Report Windows-specific problems in this fork's [Issues](https://github.com/TonnoConsorzio/Win-Venturi/issues).
 
-GitHub Actions checks the upstream repository every six hours, merges new commits into this fork, and publishes a new Windows build when updates are available. Merge conflicts stop the update and require review.
+GitHub Actions checks the upstream repository every six hours, merges source updates into this fork, and publishes a new Windows build when updates are available. This fork keeps its own workflow files. Merge conflicts stop the update and require review.
 
 ## Upstream project
 

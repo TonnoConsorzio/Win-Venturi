@@ -28,19 +28,23 @@ jobs:
         run: |
           git remote add upstream https://github.com/VenturiVideo/Venturi.git
           git fetch upstream master
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "tag=windows-$(git rev-parse --short upstream/master)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if git merge-base --is-ancestor upstream/master HEAD; then
-            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-              echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-              echo "tag=windows-$(git rev-parse --short upstream/master)" >> "$GITHUB_OUTPUT"
-            else
-              echo "changed=false" >> "$GITHUB_OUTPUT"
-            fi
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git merge --no-edit upstream/master
+          git merge --no-ff --no-commit upstream/master
+          # Keep this fork's automation; the Actions token cannot push upstream
+          # changes to workflow files without a separately managed PAT.
+          git restore --source=HEAD --staged --worktree .github/workflows
+          git commit --no-edit
           git push origin HEAD:master
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
